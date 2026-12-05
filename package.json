@@ -1,6 +1,6 @@
 {
-  "name": "undoit",
-  "version": "2.1.1",
+  "name": "undoit-linux",
+  "version": "1.0.0",
   "description": "",
   "type": "module",
   "scripts": {
