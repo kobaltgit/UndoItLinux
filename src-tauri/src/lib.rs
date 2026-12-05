@@ -5,6 +5,7 @@ mod commands;
 pub mod explorer_integration;
 pub mod icon_generator;
 pub mod single_instance;
+pub mod updater;
 
 use std::sync::Arc;
 use tauri::{
@@ -185,6 +186,9 @@ pub fn run() {
                 let _ = explorer_integration::set_context_menu_enabled(true);
             }
 
+            // Start background update checker (startup + weekly)
+            updater::start_background_updater(app.handle().clone());
+
             // System Tray setup with Rich Menu
             let status_i = MenuItem::with_id(app, "status", "● Undoit: Мониторинг активен", false, None::<&str>)?;
             let sep1 = PredefinedMenuItem::separator(app)?;
@@ -350,6 +354,8 @@ pub fn run() {
             commands::add_ignore_pattern,
             commands::import_gitignore_patterns,
             commands::get_active_gitignore_rules,
+            commands::check_for_updates,
+            commands::download_and_apply_update,
             commands::set_language,
             commands::prune_storage,
             commands::open_in_explorer,

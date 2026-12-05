@@ -2,6 +2,8 @@
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
+  import { getVersion } from "@tauri-apps/api/app";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import { enable as enableAutostart, disable as disableAutostart, isEnabled as isAutostartEnabled } from "@tauri-apps/plugin-autostart";
   import {
@@ -72,12 +74,28 @@
     created_at: string;
   }
 
+  interface UpdateCheckResult {
+    has_update: boolean;
+    current_version: string;
+    latest_version: string;
+    release_url: string;
+    appimage_url: string | null;
+    rpm_url: string | null;
+    deb_url: string | null;
+    portable_url: string | null;
+    is_running_appimage: boolean;
+    release_notes: string;
+    published_at: string;
+  }
+
   interface AppSettings {
     retention_days: number;
     max_versions_per_file: number;
     max_storage_mb: number;
     ignore_patterns: string[];
     respect_gitignore: boolean;
+    auto_check_updates: boolean;
+    last_update_check_time?: number;
     theme: string;
     autostart: boolean;
     minimize_to_tray: boolean;
@@ -100,7 +118,12 @@
   let searchQuery = $state<string>("");
   let stats = $state<StorageStats | null>(null);
   let showSettings = $state<boolean>(false);
-  let settingsTab = $state<"folders" | "retention" | "ignores" | "system">("folders");
+  let settingsTab = $state<"folders" | "retention" | "ignores" | "system" | "about">("folders");
+  let appVersion = $state<string>("1.0.0");
+  let updateResult = $state<UpdateCheckResult | null>(null);
+  let isCheckingUpdates = $state<boolean>(false);
+  let isDownloadingUpdate = $state<boolean>(false);
+  let updateError = $state<string | null>(null);
   let watchedFolders = $state<WatchedFolder[]>([]);
   let newFolderPath = $state<string>("");
   let newIgnorePattern = $state<string>("");
@@ -132,11 +155,55 @@
     max_storage_mb: 2048,
     ignore_patterns: ["*.tmp", "*.log", "node_modules", "target", ".venv", ".git", "build", "dist"],
     respect_gitignore: true,
+    auto_check_updates: true,
     theme: "dark",
     autostart: false,
     minimize_to_tray: true,
     language: "ru",
   });
+
+  async function handleCheckUpdates(force = true) {
+    if (isCheckingUpdates) return;
+    isCheckingUpdates = true;
+    updateError = null;
+    try {
+      updateResult = await invoke<UpdateCheckResult>("check_for_updates", { force });
+    } catch (e) {
+      updateError = `${e}`;
+    } finally {
+      isCheckingUpdates = false;
+    }
+  }
+
+  async function handleDownloadUpdate(url: string, kind: string) {
+    if (isDownloadingUpdate) return;
+    isDownloadingUpdate = true;
+    try {
+      const res = await invoke<string>("download_and_apply_update", { url, kind });
+      showToast(
+        kind === "appimage-self"
+          ? res
+          : ($locale === "ru" ? `Скачано в ${res}` : `Downloaded to ${res}`)
+      );
+    } catch (e) {
+      showToast(`${e}`);
+    } finally {
+      isDownloadingUpdate = false;
+    }
+  }
+
+  async function toggleAutoCheckUpdates() {
+    settings.auto_check_updates = !settings.auto_check_updates;
+    await invoke("save_settings", { settings });
+  }
+
+  async function openExternalLink(url: string) {
+    try {
+      await openUrl(url);
+    } catch (e) {
+      showToast(`${e}`);
+    }
+  }
 
   function openTreeContextMenu(e: MouseEvent, node: TreeNode) {
     e.preventDefault();
@@ -912,6 +979,11 @@
     loadFiles();
     loadStats();
     loadWatchedFolders();
+    getVersion().then((v) => { appVersion = v; }).catch(() => {});
+
+    const unlistenUpdate = listen<UpdateCheckResult>("update-available", (event) => {
+      updateResult = event.payload;
+    });
 
     // Check pause status
     invoke<boolean>("get_monitoring_status").then(active => {
@@ -1874,6 +1946,16 @@
         >
           ⚙️ {$t("systemTab")}
         </button>
+        <button
+          class="modal-nav-btn"
+          class:active={settingsTab === 'about'}
+          onclick={() => { settingsTab = 'about'; if (!updateResult && !isCheckingUpdates) handleCheckUpdates(false); }}
+        >
+          ℹ️ {$locale === 'ru' ? 'О программе' : 'About'}
+          {#if updateResult?.has_update}
+            <span class="pulse-dot" style="margin-left: 4px;"></span>
+          {/if}
+        </button>
       </div>
 
       <div class="modal-body">
@@ -2068,6 +2150,157 @@
                 <option value="dark">{$t("themeDark")}</option>
                 <option value="light">{$t("themeLight")}</option>
               </select>
+            </div>
+          </section>
+        {:else if settingsTab === 'about'}
+          <section class="settings-section">
+            <div class="about-card">
+              <div class="about-header">
+                <div class="about-logo">U</div>
+                <div class="about-title-block">
+                  <div class="about-name-row">
+                    <span class="about-name">UndoItLinux</span>
+                    <span class="about-version-pill">v{appVersion}</span>
+                  </div>
+                  <span class="about-tagline">
+                    {$locale === 'ru'
+                      ? 'Локальная машина времени и версионирование файлов для Linux'
+                      : 'Local Time Machine & continuous file versioning for Linux'}
+                  </span>
+                </div>
+              </div>
+
+              <div class="updater-block">
+                <div class="updater-status-row">
+                  <div class="updater-status-info">
+                    {#if isCheckingUpdates}
+                      <div class="status-indicator checking">
+                        <span>⏳ {$locale === 'ru' ? 'Проверка обновлений...' : 'Checking for updates...'}</span>
+                      </div>
+                    {:else if updateResult?.has_update}
+                      <div class="status-indicator available">
+                        <span class="pulse-dot"></span>
+                        <span>
+                          {$locale === 'ru' ? 'Доступно обновление' : 'Update available'}:
+                          <strong>{updateResult.latest_version}</strong>
+                        </span>
+                      </div>
+                    {:else if updateResult && !updateResult.has_update}
+                      <div class="status-indicator latest">
+                        <span>✓ {$locale === 'ru' ? 'Установлена актуальная версия' : 'You are up to date'}</span>
+                      </div>
+                    {:else if updateError && updateError !== 'Cooldown' && updateError !== 'Автопроверка отключена'}
+                      <div class="status-indicator error">
+                        <span>{$locale === 'ru' ? 'Не удалось проверить обновления' : 'Failed to check updates'}</span>
+                      </div>
+                    {:else}
+                      <div class="status-indicator idle">
+                        <span>{$locale === 'ru' ? `Текущая версия: v${appVersion}` : `Current version: v${appVersion}`}</span>
+                      </div>
+                    {/if}
+                  </div>
+
+                  <button
+                    class="btn-secondary"
+                    onclick={() => handleCheckUpdates(true)}
+                    disabled={isCheckingUpdates || isDownloadingUpdate}
+                  >
+                    {isCheckingUpdates
+                      ? ($locale === 'ru' ? 'Проверка...' : 'Checking...')
+                      : ($locale === 'ru' ? 'Проверить обновления' : 'Check for updates')}
+                  </button>
+                </div>
+
+                {#if updateResult?.has_update}
+                  <div class="update-downloads-card">
+                    <div class="downloads-actions">
+                      {#if updateResult.appimage_url}
+                        <button
+                          class="btn-primary"
+                          disabled={isDownloadingUpdate}
+                          onclick={() => handleDownloadUpdate(
+                            updateResult!.appimage_url!,
+                            updateResult!.is_running_appimage ? 'appimage-self' : 'download'
+                          )}
+                        >
+                          {#if isDownloadingUpdate}
+                            ⏳ {$locale === 'ru' ? 'Загрузка...' : 'Downloading...'}
+                          {:else if updateResult.is_running_appimage}
+                            🚀 {$locale === 'ru' ? 'Обновить и перезапустить (AppImage)' : 'Update & Restart (AppImage)'}
+                          {:else}
+                            ⬇ {$locale === 'ru' ? 'Скачать AppImage' : 'Download AppImage'}
+                          {/if}
+                        </button>
+                      {/if}
+                      {#if updateResult.rpm_url}
+                        <button
+                          class="btn-secondary"
+                          disabled={isDownloadingUpdate}
+                          onclick={() => handleDownloadUpdate(updateResult!.rpm_url!, 'download')}
+                        >
+                          📦 .rpm
+                        </button>
+                      {/if}
+                      {#if updateResult.deb_url}
+                        <button
+                          class="btn-secondary"
+                          disabled={isDownloadingUpdate}
+                          onclick={() => handleDownloadUpdate(updateResult!.deb_url!, 'download')}
+                        >
+                          📦 .deb
+                        </button>
+                      {/if}
+                      {#if updateResult.portable_url}
+                        <button
+                          class="btn-secondary"
+                          disabled={isDownloadingUpdate}
+                          onclick={() => handleDownloadUpdate(updateResult!.portable_url!, 'download')}
+                        >
+                          🗜 Portable (.tar.gz)
+                        </button>
+                      {/if}
+                      {#if updateResult.release_url}
+                        <button
+                          class="btn-secondary"
+                          onclick={() => openExternalLink(updateResult!.release_url)}
+                        >
+                          {$locale === 'ru' ? 'Примечания к релизу →' : 'Release notes →'}
+                        </button>
+                      {/if}
+                    </div>
+                  </div>
+                {/if}
+
+                <div class="toggle-row" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-color);">
+                  <div class="toggle-info">
+                    <strong>{$locale === 'ru' ? 'Автоматическая проверка обновлений' : 'Auto-check for updates'}</strong>
+                    <p>{$locale === 'ru' ? 'Проверять новые релизы на GitHub при запуске и раз в неделю' : 'Check GitHub releases on startup and weekly'}</p>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={settings.auto_check_updates}
+                    onclick={toggleAutoCheckUpdates}
+                    aria-label="Toggle auto updates"
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="about-links-grid">
+                <button class="about-link-item" onclick={() => openExternalLink('https://github.com/kobaltgit/UndoItLinux')}>
+                  <span>🔗 {$locale === 'ru' ? 'Репозиторий GitHub' : 'GitHub Repository'}</span>
+                </button>
+                <button class="about-link-item" onclick={() => openExternalLink('https://github.com/kobaltgit/UndoItLinux/issues')}>
+                  <span>🐞 {$locale === 'ru' ? 'Сообщить об ошибке (Issues)' : 'Report an Issue'}</span>
+                </button>
+                <button class="about-link-item" onclick={() => openExternalLink('https://github.com/kobaltgit/UndoItLinux/releases')}>
+                  <span>🚀 {$locale === 'ru' ? 'Все релизы' : 'All Releases'}</span>
+                </button>
+                <button class="about-link-item" onclick={() => openExternalLink('https://github.com/kobaltgit/UndoItLinux/blob/main/LICENSE')}>
+                  <span>📄 {$locale === 'ru' ? 'Лицензия MIT' : 'MIT License'}</span>
+                </button>
+              </div>
             </div>
           </section>
         {/if}
@@ -3850,6 +4083,151 @@
   .settings-select option {
     background-color: var(--bg-panel, #0f172a);
     color: var(--text-main, #e2e8f0);
+  }
+
+  .about-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .about-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .about-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #38bdf8, #3b82f6);
+    color: #fff;
+    font-weight: 800;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .about-title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .about-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .about-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .about-version-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+
+  .about-tagline {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .updater-block {
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .updater-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .status-indicator.latest {
+    color: #10b981;
+  }
+
+  .status-indicator.available {
+    color: #38bdf8;
+  }
+
+  .status-indicator.error {
+    color: #f87171;
+  }
+
+  .status-indicator.idle,
+  .status-indicator.checking {
+    color: var(--text-muted);
+  }
+
+  .pulse-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+  }
+
+  .update-downloads-card {
+    padding-top: 6px;
+  }
+
+  .downloads-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .about-links-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .about-link-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-main);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .about-link-item:hover {
+    background: var(--bg-hover);
+    border-color: rgba(56, 189, 248, 0.45);
   }
 
   .prune-box {

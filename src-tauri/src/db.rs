@@ -54,6 +54,10 @@ pub struct AppSettings {
     pub ignore_patterns: Vec<String>,
     #[serde(default = "default_true")]
     pub respect_gitignore: bool,
+    #[serde(default = "default_true")]
+    pub auto_check_updates: bool,
+    #[serde(default)]
+    pub last_update_check_time: u64,
     pub theme: String,
     pub autostart: bool,
     pub minimize_to_tray: bool,
@@ -82,6 +86,8 @@ impl Default for AppSettings {
                 ".svelte-kit".to_string(),
             ],
             respect_gitignore: true,
+            auto_check_updates: true,
+            last_update_check_time: 0,
             theme: "dark".to_string(),
             autostart: false,
             minimize_to_tray: true,

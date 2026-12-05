@@ -471,6 +471,27 @@ pub fn get_active_gitignore_rules(state: State<AppState>) -> Result<Vec<Gitignor
 }
 
 #[tauri::command]
+pub async fn check_for_updates(
+    app: tauri::AppHandle,
+    force: bool,
+) -> Result<crate::updater::UpdateCheckResult, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::updater::check_updates_with_cooldown(&app, force))
+        .await
+        .map_err(|e| format!("Task join error: {}", e))?
+}
+
+#[tauri::command]
+pub async fn download_and_apply_update(
+    app: tauri::AppHandle,
+    url: String,
+    kind: String,
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::updater::download_and_apply_update(&app, &url, &kind))
+        .await
+        .map_err(|e| format!("Task join error: {}", e))?
+}
+
+#[tauri::command]
 pub fn set_language(lang: String, state: State<AppState>, app: tauri::AppHandle) -> Result<(), String> {
     let mut settings = state.db.get_settings().map_err(|e| e.to_string())?;
     settings.language = lang;
