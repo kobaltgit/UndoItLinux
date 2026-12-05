@@ -7,15 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.1.1)'
+        description: 'Release tag (e.g. v1.0.2)'
         required: false
         default: ''
 
 jobs:
-  release:
-    permissions:
-      contents: write
-    runs-on: ubuntu-22.04
+  build-ubuntu:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
 
     steps:
       - name: Checkout repository
@@ -34,8 +35,9 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: './src-tauri -> target'
+          key: ubuntu-24-04
 
-      - name: Install Linux Tauri & RPM dependencies
+      - name: Install Ubuntu Tauri dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -45,7 +47,7 @@ jobs:
             libssl-dev \
             libgtk-3-dev \
             patchelf \
-            rpm
+            file
 
       - name: Install frontend dependencies
         run: npm ci
@@ -61,10 +63,11 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Build installers (.deb, .rpm) and AppImage
+      - name: Build .deb and AppImage
         env:
           NO_STRIP: 'true'
-        run: npm run tauri build -- --bundles deb,rpm,appimage
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: npm run tauri build -- --bundles deb,appimage
 
       - name: Package portable tar.gz
         run: |
@@ -74,19 +77,83 @@ jobs:
           cp src-tauri/target/release/v2 "${PORTABLE_DIR}/undoit-linux"
           chmod +x "${PORTABLE_DIR}/undoit-linux"
           cp README.md LICENSE "${PORTABLE_DIR}/"
-          tar -czf "dist-portable-${VERSION}.tar.gz" "${PORTABLE_DIR}"
-          mv "dist-portable-${VERSION}.tar.gz" "${PORTABLE_DIR}.tar.gz"
+          tar -czf "${PORTABLE_DIR}.tar.gz" "${PORTABLE_DIR}"
+
+      - name: Upload Ubuntu artifacts (.deb, .AppImage, Portable)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-artifacts
+          path: |
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+            UndoItLinux_${{ steps.meta.outputs.version }}_linux_x86_64.tar.gz
+
+  build-fedora-rpm:
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:latest
+
+    steps:
+      - name: Install Fedora Tauri & RPM dependencies
+        run: |
+          dnf install -y \
+            git \
+            gcc \
+            gcc-c++ \
+            pkgconf-pkg-config \
+            nodejs \
+            npm \
+            rust \
+            cargo \
+            webkit2gtk4.1-devel \
+            libsoup3-devel \
+            gtk3-devel \
+            libayatana-appindicator-gtk3-devel \
+            librsvg2-devel \
+            openssl-devel \
+            rpm-build \
+            file
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build native Fedora .rpm
+        run: npm run tauri build -- --bundles rpm
+
+      - name: Upload Fedora RPM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fedora-rpm
+          path: src-tauri/target/release/bundle/rpm/*.rpm
+
+  publish-release:
+    needs: [build-ubuntu, build-fedora-rpm]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Download Ubuntu artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: ubuntu-artifacts
+          path: release-assets
+
+      - name: Download Fedora RPM
+        uses: actions/download-artifact@v4
+        with:
+          name: fedora-rpm
+          path: release-assets
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: "UndoItLinux v${{ steps.meta.outputs.version }}"
+          tag_name: ${{ needs.build-ubuntu.outputs.tag }}
+          name: "UndoItLinux v${{ needs.build-ubuntu.outputs.version }}"
           generate_release_notes: true
-          files: |
-            src-tauri/target/release/bundle/appimage/*.AppImage
-            src-tauri/target/release/bundle/rpm/*.rpm
-            src-tauri/target/release/bundle/deb/*.deb
-            UndoItLinux_${{ steps.meta.outputs.version }}_linux_x86_64.tar.gz
+          files: release-assets/*

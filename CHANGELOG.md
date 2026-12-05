@@ -4,6 +4,18 @@ All notable changes to **UndoItLinux** are documented in this file.
 
 ---
 
+## [1.0.2] — 2026-12-05
+
+### 🇷🇺 Исправления сборки и релизов
+- **Обновлён CI/CD релизов (`.github/workflows/release.yml`):**
+  - **AppImage, `.deb` и Portable** теперь собираются на `ubuntu-24.04` (современный WebKitGTK 2.46+ / GCC 13 без конфликта ABI на новых дистрибутивах).
+  - **Нативный `.rpm`** теперь собирается в официальном контейнере `fedora:latest` с системным `webkit2gtk4.1`.
+
+### 🇬🇧 Build & Release Fixes
+- **Upgraded Release CI (`.github/workflows/release.yml`):** Moved AppImage, `.deb`, and Portable builds to `ubuntu-24.04` and added a dedicated `fedora:latest` container job for native `.rpm` packages.
+
+---
+
 ## [1.0.1] — 2026-12-05
 
 ### 🇷🇺 Новое и улучшения
