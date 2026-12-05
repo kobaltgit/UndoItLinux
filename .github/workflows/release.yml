@@ -148,6 +148,20 @@ jobs:
           name: fedora-rpm
           path: release-assets
 
+      - name: Checkout repository for CHANGELOG
+        uses: actions/checkout@v4
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          VERSION="${{ needs.build-ubuntu.outputs.version }}"
+          python3 -c "
+          import re
+          text = open('CHANGELOG.md', encoding='utf-8').read()
+          m = re.search(rf'## \[{re.escape(\"$VERSION\")}\][^\n]*\n(.*?)(?=\n## \[|\Z)', text, re.S)
+          notes = m.group(1).strip() if m else f'Release v$VERSION'
+          open('RELEASE_NOTES.md', 'w', encoding='utf-8').write(notes + '\n')
+          "
+
       - name: Flatten release assets
         run: |
           mkdir -p release-flat
@@ -160,5 +174,5 @@ jobs:
         with:
           tag_name: ${{ needs.build-ubuntu.outputs.tag }}
           name: "UndoItLinux v${{ needs.build-ubuntu.outputs.version }}"
-          generate_release_notes: true
+          body_path: RELEASE_NOTES.md
           files: release-flat/*
