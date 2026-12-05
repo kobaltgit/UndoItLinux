@@ -199,9 +199,13 @@
 
   async function openExternalLink(url: string) {
     try {
-      await openUrl(url);
-    } catch (e) {
-      showToast(`${e}`);
+      await invoke("open_external_url", { url });
+    } catch {
+      try {
+        await openUrl(url);
+      } catch (e) {
+        showToast(`${e}`);
+      }
     }
   }
 

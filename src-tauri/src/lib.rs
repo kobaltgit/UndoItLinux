@@ -364,6 +364,7 @@ pub fn run() {
             commands::get_version_raw_bytes,
             commands::get_current_file_raw_bytes,
             commands::open_version_in_external_app,
+            commands::open_external_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

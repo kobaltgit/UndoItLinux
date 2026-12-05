@@ -4,6 +4,18 @@ All notable changes to **UndoItLinux** are documented in this file.
 
 ---
 
+## [1.0.4] — 2026-12-05
+
+### 🇷🇺 Исправления интеграции с Linux
+- **Контекстное меню Dolphin (KDE Plasma 6 / KIO 6):** файлу `~/.local/share/kio/servicemenus/undoit-linux.desktop` теперь автоматически выставляются права `0o755` (`+x`), устраняя ошибку «У вас нет доступа для запуска этого файла».
+- **Ссылки во вкладке «О программе»:** добавлена команда `open_external_url`, запускающая `xdg-open` с очисткой переменных окружения AppImage (`LD_LIBRARY_PATH`, `LD_PRELOAD`, `GIO_MODULE_DIR`, `GDK_PIXBUF_MODULE_FILE`), чтобы внешние ссылки надёжно открывались в системном браузере.
+
+### 🇬🇧 Linux Integration Fixes
+- **Dolphin Service Menu (KDE Plasma 6 / KIO 6):** `~/.local/share/kio/servicemenus/undoit-linux.desktop` is now created with `0o755` (`+x`) permissions to prevent permission errors when launching from Dolphin.
+- **About Tab External Links:** Added `open_external_url` Tauri command that invokes `xdg-open` with AppImage library environment variables cleared (`LD_LIBRARY_PATH`, `LD_PRELOAD`, `GIO_MODULE_DIR`, `GDK_PIXBUF_MODULE_FILE`) so links open reliably in the host browser.
+
+---
+
 ## [1.0.3] — 2026-12-05
 
 ### 🇷🇺 Исправления CI/CD

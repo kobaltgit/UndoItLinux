@@ -143,6 +143,15 @@ pub fn set_context_menu_enabled(enabled: bool) -> Result<(), String> {
                 exec_path.replace('"', "\\\"")
             );
             std::fs::write(&desktop_path, content).map_err(|e| e.to_string())?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let mut perms = std::fs::metadata(&desktop_path)
+                    .map_err(|e| e.to_string())?
+                    .permissions();
+                perms.set_mode(0o755);
+                std::fs::set_permissions(&desktop_path, perms).map_err(|e| e.to_string())?;
+            }
         } else if desktop_path.exists() {
             std::fs::remove_file(&desktop_path).map_err(|e| e.to_string())?;
         }

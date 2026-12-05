@@ -661,3 +661,34 @@ pub fn open_version_in_external_app(
     }))
 }
 
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !trimmed.starts_with("https://") && !trimmed.starts_with("http://") {
+        return Err("Недопустимый URL: разрешены только http:// и https://".into());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        Command::new("cmd")
+            .raw_arg(format!("/c start \"\" \"{}\"", trimmed))
+            .spawn()
+            .map_err(|e| format!("Не удалось открыть ссылку: {}", e))?;
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new("xdg-open")
+            .arg(trimmed)
+            .env_remove("LD_LIBRARY_PATH")
+            .env_remove("LD_PRELOAD")
+            .env_remove("GIO_MODULE_DIR")
+            .env_remove("GDK_PIXBUF_MODULE_FILE")
+            .spawn()
+            .map_err(|e| format!("Не удалось открыть ссылку: {}", e))?;
+    }
+
+    Ok(())
+}
+
