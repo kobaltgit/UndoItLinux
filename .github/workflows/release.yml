@@ -148,6 +148,11 @@ jobs:
           name: fedora-rpm
           path: release-assets
 
+      - name: Flatten release assets
+        run: |
+          mkdir -p release-flat
+          find release-assets -type f -exec cp -v {} release-flat/ \;
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         env:
@@ -156,4 +161,4 @@ jobs:
           tag_name: ${{ needs.build-ubuntu.outputs.tag }}
           name: "UndoItLinux v${{ needs.build-ubuntu.outputs.version }}"
           generate_release_notes: true
-          files: release-assets/*
+          files: release-flat/*

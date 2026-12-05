@@ -4,6 +4,16 @@ All notable changes to **UndoItLinux** are documented in this file.
 
 ---
 
+## [1.0.3] — 2026-12-05
+
+### 🇷🇺 Исправления CI/CD
+- Исправлена публикация `.AppImage` и `.deb` из вложенных каталогов артефактов в шаге `publish-release` (теперь в релизе публикуются все 4 файла: `.AppImage`, `.rpm`, `.deb`, `.tar.gz`).
+
+### 🇬🇧 CI/CD Fixes
+- Fixed `publish-release` asset flattening so `.AppImage` and `.deb` are attached alongside `.rpm` and `.tar.gz`.
+
+---
+
 ## [1.0.2] — 2026-12-05
 
 ### 🇷🇺 Исправления сборки и релизов
