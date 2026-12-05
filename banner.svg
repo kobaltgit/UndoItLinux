@@ -1,0 +1,251 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <defs>
+    <!-- Глубокий градиент фона (Amber Bronze / Deep Charcoal) -->
+    <radialGradient id="bgGlow" cx="80%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#2b1a08"/>
+      <stop offset="50%" stop-color="#120c06"/>
+      <stop offset="100%" stop-color="#070503"/>
+    </radialGradient>
+
+    <!-- Акцентный градиент для Undoit (Topaz -> Golden Amber -> Cyber Orange) -->
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+
+    <!-- Градиент кнопки отката (Restore) -->
+    <linearGradient id="restoreBtnGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+
+    <!-- Четкая обводка карточки (без затухания в углах) -->
+    <linearGradient id="cardBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#fbbf24" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0.6"/>
+    </linearGradient>
+
+    <!-- Маска скругления правого модуля -->
+    <clipPath id="undoClip">
+      <rect width="470" height="410" rx="16"/>
+    </clipPath>
+
+    <!-- Неоновое свечение элементов -->
+    <filter id="amberGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Фон -->
+  <rect width="1280" height="640" fill="url(#bgGlow)"/>
+
+  <!-- Фоновая сетка Fluent UI -->
+  <g stroke="#291b0c" stroke-width="1" opacity="0.4">
+    <line x1="80" y1="80" x2="80" y2="560" stroke-dasharray="4,4"/>
+    <line x1="1200" y1="80" x2="1200" y2="560" stroke-dasharray="4,4"/>
+    <line x1="60" y1="100" x2="1220" y2="100"/>
+    <line x1="60" y1="540" x2="1220" y2="540"/>
+  </g>
+
+  <!-- ==================== ПРАВАЯ ЧАСТЬ: ТАЙМЛАЙН ВЕРСИЙ ФАЙЛА (TIME MACHINE) ==================== -->
+  <g transform="translate(700, 95)">
+    <!-- Фоновое свечение окна -->
+    <rect x="-8" y="-8" width="486" height="426" rx="22" fill="#d97706" opacity="0.12" filter="blur(20px)"/>
+
+    <!-- Содержимое карточки под маской скругления -->
+    <g clip-path="url(#undoClip)">
+      <!-- Базовый фон карточки -->
+      <rect width="470" height="410" fill="#0d0a06" fill-opacity="0.94"/>
+
+      <!-- Шапка карточки -->
+      <g transform="translate(20, 20)">
+        <!-- Векторная иконка стрелки Undo / Часов -->
+        <g transform="translate(0, 0) scale(0.9)" stroke="#fbbf24" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </g>
+        
+        <text x="30" y="16" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700">
+          File History: main_design.fig
+        </text>
+
+        <!-- Бейдж количества версий -->
+        <rect x="335" y="0" width="95" height="24" rx="12" fill="#361e05" stroke="#f59e0b" stroke-width="1"/>
+        <text x="382.5" y="16" text-anchor="middle" fill="#fbbf24" font-family="sans-serif" font-size="11" font-weight="700">
+          4 VERSIONS
+        </text>
+      </g>
+
+      <line x1="0" y1="56" x2="470" y2="56" stroke="#261708" stroke-width="1"/>
+
+      <!-- Таймлайн с точками сохранения -->
+      <g transform="translate(25, 72)">
+        <!-- Вертикальная линия времени -->
+        <line x1="14" y1="15" x2="14" y2="235" stroke="#3d260f" stroke-width="2" stroke-dasharray="4,4"/>
+
+        <!-- Версия 1: Текущая (Current State) -->
+        <g transform="translate(0, 0)">
+          <circle cx="14" cy="14" r="6" fill="#fbbf24"/>
+          <rect x="36" y="0" width="374" height="48" rx="8" fill="#171007" stroke="#2e1d0d" stroke-width="1"/>
+          <text x="48" y="20" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700">
+            Current State (Latest Save)
+          </text>
+          <text x="48" y="36" fill="#94a3b8" font-family="sans-serif" font-size="11">
+            14:32:10 • 12.4 KB • Ctrl+S Auto-Captured
+          </text>
+          <rect x="330" y="12" width="68" height="22" rx="6" fill="#291a0c"/>
+          <text x="364" y="27" text-anchor="middle" fill="#fde047" font-family="sans-serif" font-size="10" font-weight="600">Active</text>
+        </g>
+
+        <!-- Версия 2: Выбранная для отката (Selected to Restore) -->
+        <g transform="translate(0, 60)">
+          <!-- Неоновая точка на таймлайне -->
+          <circle cx="14" cy="24" r="7" fill="#f59e0b" filter="url(#amberGlow)"/>
+          <rect x="36" y="0" width="374" height="96" rx="10" fill="#241505" stroke="#f59e0b" stroke-width="1.5"/>
+          
+          <text x="48" y="22" fill="#fbbf24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700">
+            Save Point #3 • 14:15:02
+          </text>
+          <text x="48" y="40" fill="#cbd5e1" font-family="sans-serif" font-size="11">
+            11.8 KB • Diff: -42 lines, 2 components
+          </text>
+
+          <!-- Кнопка отката к этой версии -->
+          <g transform="translate(48, 52)">
+            <rect width="220" height="32" rx="6" fill="url(#restoreBtnGrad)" filter="url(#amberGlow)"/>
+            <text x="110" y="21" text-anchor="middle" fill="#000000" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="800">
+              ↺ RESTORE THIS VERSION
+            </text>
+          </g>
+
+          <rect x="316" y="12" width="82" height="22" rx="6" fill="#3d240a"/>
+          <text x="357" y="27" text-anchor="middle" fill="#fbbf24" font-family="sans-serif" font-size="10" font-weight="700">-17 min ago</text>
+        </g>
+
+        <!-- Версия 3: Предыдущая -->
+        <g transform="translate(0, 168)">
+          <circle cx="14" cy="14" r="5" fill="#784b18"/>
+          <rect x="36" y="0" width="374" height="48" rx="8" fill="#171007" stroke="#2e1d0d" stroke-width="1"/>
+          <text x="48" y="20" fill="#e2e8f0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600">
+            Save Point #2 • 13:48:19
+          </text>
+          <text x="48" y="36" fill="#78716c" font-family="sans-serif" font-size="11">
+            10.2 KB • Baseline Draft
+          </text>
+          <text x="390" y="28" text-anchor="end" fill="#78716c" font-family="sans-serif" font-size="11">-44 min</text>
+        </g>
+
+        <!-- Версия 4: Создание файла -->
+        <g transform="translate(0, 226)">
+          <circle cx="14" cy="14" r="5" fill="#4a2e0e"/>
+          <rect x="36" y="0" width="374" height="48" rx="8" fill="#171007" stroke="#2e1d0d" stroke-width="1"/>
+          <text x="48" y="20" fill="#a8a29e" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600">
+            Initial File Creation • 12:30:00
+          </text>
+          <text x="48" y="36" fill="#78716c" font-family="sans-serif" font-size="11">
+            8.1 KB • Initial Commit
+          </text>
+          <text x="390" y="28" text-anchor="end" fill="#78716c" font-family="sans-serif" font-size="11">-2 hrs</text>
+        </g>
+      </g>
+
+      <!-- Нижняя информационная строка статуса -->
+      <g transform="translate(0, 366)">
+        <rect width="470" height="44" fill="#080604" fill-opacity="0.95"/>
+        <line x1="0" y1="0" x2="470" y2="0" stroke="#241505" stroke-width="1"/>
+        
+        <circle cx="28" cy="22" r="4" fill="#fbbf24"/>
+        <text x="42" y="26" fill="#cbd5e1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="500">
+          Watching active workspace • Instant SQLite snapshot
+        </text>
+        <text x="446" y="26" text-anchor="end" fill="#f59e0b" font-family="sans-serif" font-size="11" font-weight="700">
+          100% OFFLINE
+        </text>
+      </g>
+    </g>
+
+    <!-- САМЫЙ ВЕРХНИЙ СЛОЙ: Обводка рамки (видна во всех 4 углах) -->
+    <rect x="0.75" y="0.75" width="468.5" height="408.5" rx="16" fill="none" stroke="url(#cardBorder)" stroke-width="1.5"/>
+  </g>
+
+  <!-- ==================== ЛЕВАЯ ЧАСТЬ: ИНФОРМАЦИЯ О ПРОЕКТЕ ==================== -->
+  <g transform="translate(100, 145)">
+    <!-- Верхний бейдж категории -->
+    <g>
+      <rect width="300" height="34" rx="17" fill="#361e05" fill-opacity="0.6" stroke="#f59e0b" stroke-opacity="0.6"/>
+      <text x="150" y="22" text-anchor="middle" fill="#fbbf24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" letter-spacing="1">
+        ↺ AUTOMATIC FILE VERSIONING
+      </text>
+    </g>
+
+    <!-- Главный заголовок проекта -->
+    <text x="0" y="98" fill="url(#accentGrad)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="64" font-weight="900" letter-spacing="-1.5">
+      Undoit
+    </text>
+
+    <!-- Описание и слоган -->
+    <text x="0" y="148" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="600">
+      Instant restore points on every save
+    </text>
+    <text x="0" y="178" fill="#94a3b8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400">
+      Automatic local version history for Windows without Git or cloud
+    </text>
+
+    <!-- Метрики и фичи (Specs) -->
+    <g transform="translate(0, 222)">
+      <!-- Метрика 1: Auto-Save History -->
+      <g transform="translate(0, 0)">
+        <rect width="145" height="36" rx="8" fill="#171007" stroke="#f59e0b" stroke-width="1.2"/>
+        <text x="72.5" y="23" text-anchor="middle" fill="#fbbf24" font-family="sans-serif" font-size="13" font-weight="700">
+          ↺ Auto-Save Log
+        </text>
+      </g>
+
+      <!-- Метрика 2: 100% Offline -->
+      <g transform="translate(155, 0)">
+        <rect width="140" height="36" rx="8" fill="#171007" stroke="#f97316" stroke-width="1.2"/>
+        <text x="70" y="23" text-anchor="middle" fill="#f97316" font-family="sans-serif" font-size="13" font-weight="700">
+          100% Offline
+        </text>
+      </g>
+
+      <!-- Метрика 3: RAM -->
+      <g transform="translate(305, 0)">
+        <rect width="140" height="36" rx="8" fill="#171007" stroke="#334155" stroke-width="1.2"/>
+        <text x="70" y="23" text-anchor="middle" fill="#f1f5f9" font-family="sans-serif" font-size="13" font-weight="600">
+          &lt; 25 MB RAM
+        </text>
+      </g>
+    </g>
+
+    <!-- Стек технологий (Tech tags) -->
+    <g transform="translate(0, 278)">
+      <!-- Rust -->
+      <g transform="translate(0, 0)">
+        <rect width="85" height="32" rx="8" fill="#0d0a06" stroke="#3a2512"/>
+        <text x="42.5" y="21" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="13" font-weight="500">Rust</text>
+      </g>
+
+      <!-- Tauri v2 -->
+      <g transform="translate(95, 0)">
+        <rect width="105" height="32" rx="8" fill="#0d0a06" stroke="#3a2512"/>
+        <text x="52.5" y="21" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="13" font-weight="500">Tauri v2</text>
+      </g>
+
+      <!-- Svelte 5 -->
+      <g transform="translate(210, 0)">
+        <rect width="105" height="32" rx="8" fill="#0d0a06" stroke="#3a2512"/>
+        <text x="52.5" y="21" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-size="13" font-weight="500">Svelte 5</text>
+      </g>
+
+      <!-- Win 10/11 -->
+      <g transform="translate(325, 0)">
+        <rect width="115" height="32" rx="8" fill="#0d0a06" stroke="#3a2512"/>
+        <text x="57.5" y="21" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="13" font-weight="500">Win 10/11</text>
+      </g>
+    </g>
+  </g>
+</svg>
