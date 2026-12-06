@@ -136,6 +136,9 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
+      - name: Checkout repository for CHANGELOG
+        uses: actions/checkout@v4
+
       - name: Download Ubuntu artifacts
         uses: actions/download-artifact@v4
         with:
@@ -147,9 +150,6 @@ jobs:
         with:
           name: fedora-rpm
           path: release-assets
-
-      - name: Checkout repository for CHANGELOG
-        uses: actions/checkout@v4
 
       - name: Extract release notes from CHANGELOG.md
         run: |
