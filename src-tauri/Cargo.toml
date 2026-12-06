@@ -1,6 +1,6 @@
 [package]
 name = "v2"
-version = "1.0.4"
+version = "1.0.5"
 description = "Undoit - Local Time Machine"
 authors = ["you"]
 edition = "2021"

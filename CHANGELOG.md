@@ -4,6 +4,16 @@ All notable changes to **UndoItLinux** are documented in this file.
 
 ---
 
+## [1.0.5] — 2026-12-06
+
+### 🇷🇺 Исправления
+- **Открытие внешних ссылок в AppImage / KDE Plasma:** команда `open_external_url` теперь очищает все переменные окружения AppImage/GTK/Qt (`GTK_PATH`, `GTK_EXE_PREFIX`, `GTK_IM_MODULE_FILE`, `GSETTINGS_SCHEMA_DIR`, `GDK_PIXBUF_MODULEDIR`, `QT_PLUGIN_PATH`, `QML2_IMPORT_PATH`, `APPDIR`, `APPIMAGE`, а также пути `/tmp/.mount_*` из `PATH` и `XDG_DATA_DIRS`), проверяет код возврата запуска и использует цепочку `gio open` → `xdg-open` → `kde-open` → `kioclient exec`.
+
+### 🇬🇧 Fixes
+- **External Links in AppImage / KDE Plasma:** `open_external_url` now strips all AppImage/GTK/Qt environment overrides (including `/tmp/.mount_*` entries from `PATH` and `XDG_DATA_DIRS`), verifies launcher exit status, and falls back across `gio open` → `xdg-open` → `kde-open` → `kioclient exec`.
+
+---
+
 ## [1.0.4] — 2026-12-05
 
 ### 🇷🇺 Исправления интеграции с Linux

@@ -661,9 +661,100 @@ pub fn open_version_in_external_app(
     }))
 }
 
+#[cfg(not(target_os = "windows"))]
+fn configure_clean_linux_env(cmd: &mut Command) {
+    for var in [
+        "LD_LIBRARY_PATH",
+        "LD_PRELOAD",
+        "GIO_MODULE_DIR",
+        "GDK_PIXBUF_MODULE_FILE",
+        "GDK_PIXBUF_MODULEDIR",
+        "GTK_PATH",
+        "GTK_EXE_PREFIX",
+        "GTK_IM_MODULE_FILE",
+        "GSETTINGS_SCHEMA_DIR",
+        "QT_PLUGIN_PATH",
+        "QML2_IMPORT_PATH",
+        "GST_PLUGIN_PATH",
+        "GST_PLUGIN_SYSTEM_PATH",
+        "APPDIR",
+        "APPIMAGE",
+        "ARGV0",
+        "OWD",
+    ] {
+        cmd.env_remove(var);
+    }
+
+    let appdir = std::env::var("APPDIR").ok().filter(|v| !v.is_empty());
+    for list_var in ["PATH", "XDG_DATA_DIRS"] {
+        if let Ok(val) = std::env::var(list_var) {
+            let cleaned: Vec<&str> = val
+                .split(':')
+                .filter(|seg| {
+                    if seg.is_empty() || seg.starts_with("/tmp/.mount_") {
+                        return false;
+                    }
+                    if let Some(ref dir) = appdir {
+                        if seg.starts_with(dir.as_str()) {
+                            return false;
+                        }
+                    }
+                    true
+                })
+                .collect();
+            if !cleaned.is_empty() {
+                cmd.env(list_var, cleaned.join(":"));
+            }
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn try_launch_linux_url(bin: &str, args: &[&str]) -> Result<(), String> {
+    use std::io::Read;
+    use std::process::Stdio;
+    use std::time::Duration;
+
+    let mut cmd = Command::new(bin);
+    cmd.args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+    configure_clean_linux_env(&mut cmd);
+
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("{}: {}", bin, e))?;
+
+    for _ in 0..20 {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                if status.success() {
+                    return Ok(());
+                }
+                let mut err_buf = String::new();
+                if let Some(mut stderr) = child.stderr.take() {
+                    let _ = stderr.read_to_string(&mut err_buf);
+                }
+                let err_msg = err_buf.trim();
+                return Err(if err_msg.is_empty() {
+                    format!("{} exited with {}", bin, status)
+                } else {
+                    format!("{} exited with {}: {}", bin, status, err_msg)
+                });
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(50)),
+            Err(e) => return Err(format!("{} wait error: {}", bin, e)),
+        }
+    }
+
+    // Still running after 1s (e.g. launcher exec'd browser directly)
+    Ok(())
+}
+
 #[tauri::command]
-pub fn open_external_url(url: String) -> Result<(), String> {
-    let trimmed = url.trim();
+pub async fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim().to_string();
     if !trimmed.starts_with("https://") && !trimmed.starts_with("http://") {
         return Err("Недопустимый URL: разрешены только http:// и https://".into());
     }
@@ -675,20 +766,29 @@ pub fn open_external_url(url: String) -> Result<(), String> {
             .raw_arg(format!("/c start \"\" \"{}\"", trimmed))
             .spawn()
             .map_err(|e| format!("Не удалось открыть ссылку: {}", e))?;
+        Ok(())
     }
 
     #[cfg(not(target_os = "windows"))]
     {
-        Command::new("xdg-open")
-            .arg(trimmed)
-            .env_remove("LD_LIBRARY_PATH")
-            .env_remove("LD_PRELOAD")
-            .env_remove("GIO_MODULE_DIR")
-            .env_remove("GDK_PIXBUF_MODULE_FILE")
-            .spawn()
-            .map_err(|e| format!("Не удалось открыть ссылку: {}", e))?;
+        tauri::async_runtime::spawn_blocking(move || {
+            let candidates: [(&str, Vec<&str>); 4] = [
+                ("gio", vec!["open", &trimmed]),
+                ("xdg-open", vec![&trimmed]),
+                ("kde-open", vec![&trimmed]),
+                ("kioclient", vec!["exec", &trimmed]),
+            ];
+            let mut errors = Vec::new();
+            for (bin, args) in &candidates {
+                match try_launch_linux_url(bin, args) {
+                    Ok(()) => return Ok(()),
+                    Err(e) => errors.push(e),
+                }
+            }
+            Err(format!("Не удалось открыть ссылку: {}", errors.join("; ")))
+        })
+        .await
+        .map_err(|e| format!("Не удалось открыть ссылку: {}", e))?
     }
-
-    Ok(())
 }
 
